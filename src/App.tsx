@@ -5,6 +5,7 @@ import { harvestLeads, generateOutreachMessage } from './services/geminiService'
 import { Lead, OutreachResult } from './types';
 
 const PRINCIPLES = [
+  "Pluralistic Ignorance Disrupter (Social Proof)",
   "Authority Validation (Symbol vs Substance)",
   "Commitment Guardrails (Sunk-Cost & Lowball Evasion)",
   "Social Proof Disruption (Singular Accountability)",
@@ -55,7 +56,7 @@ export default function App() {
   const [senderName, setSenderName] = useState('Don Woods');
   const [substackInfo, setSubstackInfo] = useState('D.E.I Double Edge Insight (donwoods.substack.com)');
   const [lifecycleStage, setLifecycleStage] = useState(LIFECYCLES[0]);
-  const [knowledgeBase, setKnowledgeBase] = useState('Elite Strategic Auditor & Decision Architect Paradigm: Act as a cognitive override to human System 1 heuristics. Detect "trigger features" and force deliberate System 2 analysis. Focus on Authority Validation (Symbol vs Substance), Commitment Guardrails (Sunk-Cost Evasion), Social Proof Disruption (Singular Accountability), Scarcity Management (Utility vs Possession), Reciprocation Auditing (Redefinition Protocol), and Normative Focus (Injunctive Salience).');
+  const [knowledgeBase, setKnowledgeBase] = useState('Strategic Intent Auditor Paradigm: Framework: Dual-Process Theory (System 1 vs System 2). Objective: Process harvested leads from X.com and Substack. Identify "Strategic Openings" where cognitive bias is high or where System 2 override is required. Pluralistic Ignorance Disrupter: Identify "The Snowball Error" and "Unspoken Technical Flaws" to break herd mentality. Nexus Outreach Framework: (1) Redefinition Hook: "I noticed a consistency gap in [Topic]". (2) Injunctive Norm Framing: Focus on what they *ought* to do. (3) Scarcity Utility: Time-bound insights. Guardrails: (1) Never use generic sales templates. (2) Always reclassify "favors" as "compliance devices". (3) Identify and flag "Counterfeit Authority" in lead bios.');
   const [principle, setPrinciple] = useState(PRINCIPLES[0]);
   const [generatedResult, setGeneratedResult] = useState<OutreachResult | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -311,10 +312,17 @@ export default function App() {
                   ) : leads.length > 0 ? (
                     <div className="space-y-4">
                       {leads.map((lead) => (
-                        <div key={lead.id} className="group border border-slate-200 rounded-xl p-5 hover:border-indigo-300 hover:shadow-md transition-all bg-white relative">
+                        <div key={lead.id} className={`group border rounded-xl p-5 transition-all bg-white relative ${lead.status === 'HIGH_PRIORITY_DISRUPTION' ? 'border-red-200 ring-1 ring-red-100 shadow-sm' : 'border-slate-200 hover:border-indigo-300 hover:shadow-md'}`}>
                           <div className="flex justify-between items-start mb-3">
                             <div className="pr-20">
-                              <h3 className="text-lg font-bold text-slate-900">{lead.name}</h3>
+                              <div className="flex items-center gap-2 mb-1">
+                                <h3 className="text-lg font-bold text-slate-900">{lead.name}</h3>
+                                {lead.status === 'HIGH_PRIORITY_DISRUPTION' && (
+                                  <span className="px-2 py-0.5 bg-red-100 text-red-700 rounded text-[10px] font-bold uppercase tracking-wider animate-pulse">
+                                    Disrupt
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-sm font-medium text-indigo-600">{lead.title} @ {lead.organization}</p>
                             </div>
                             <div className="flex flex-col items-end gap-2">
@@ -332,6 +340,31 @@ export default function App() {
                           <p className="text-sm text-slate-600 mb-4 line-clamp-2">
                             {lead.background}
                           </p>
+                          
+                          {lead.suggestedTactic && (
+                            <div className="mb-3 p-2 bg-slate-900 text-white rounded-lg text-xs font-mono">
+                              <span className="opacity-60 block mb-1 text-[9px] uppercase tracking-widest">Suggested Tactic</span>
+                              {lead.suggestedTactic}
+                            </div>
+                          )}
+
+                          {lead.auditNotes && (
+                            <div className="mb-3 p-2 bg-amber-50 border border-amber-100 rounded-lg text-xs text-amber-800">
+                              <span className="font-bold uppercase tracking-wider text-[10px] block mb-1">Audit Alert</span>
+                              {lead.auditNotes}
+                            </div>
+                          )}
+
+                          {lead.strategicOpenings && lead.strategicOpenings.length > 0 && (
+                            <div className="mb-4 flex flex-wrap gap-1">
+                              {lead.strategicOpenings.map((opening, idx) => (
+                                <span key={idx} className="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded text-[10px] font-semibold border border-indigo-100">
+                                  {opening}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+
                           <div className="flex items-center justify-between pt-4 border-t border-slate-100">
                             <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
                               <Mail className="w-3.5 h-3.5" />
@@ -386,6 +419,21 @@ export default function App() {
                       <p className="text-sm text-slate-600 mb-4 line-clamp-3 flex-1">
                         {lead.background}
                       </p>
+
+                      {lead.suggestedTactic && (
+                        <div className="mb-3 p-2 bg-slate-900 text-white rounded-lg text-xs font-mono">
+                          <span className="opacity-60 block mb-1 text-[9px] uppercase tracking-widest">Suggested Tactic</span>
+                          {lead.suggestedTactic}
+                        </div>
+                      )}
+
+                      {lead.auditNotes && (
+                        <div className="mb-3 p-2 bg-amber-50 border border-amber-100 rounded-lg text-xs text-amber-800">
+                          <span className="font-bold uppercase tracking-wider text-[10px] block mb-1">Audit Alert</span>
+                          {lead.auditNotes}
+                        </div>
+                      )}
+
                       <div className="flex items-center justify-between pt-4 border-t border-slate-100 mt-auto">
                         <button
                           onClick={() => handleRemoveSavedLead(lead.id)}

@@ -6,7 +6,10 @@ export interface Lead {
   background: string;
   estimatedInfluence: 'High' | 'Medium' | 'Low';
   bestContactMethod: string;
-  status: 'New' | 'Contacted' | 'Replied';
+  status: 'New' | 'Contacted' | 'Replied' | 'HIGH_PRIORITY_DISRUPTION';
+  auditNotes?: string;
+  strategicOpenings?: string[];
+  suggestedTactic?: string;
 }
 
 export interface OutreachCampaign {

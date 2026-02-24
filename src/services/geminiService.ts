@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { Lead, OutreachResult } from '../types';
+import { BehaviorEngine, calculateSheepScore, ThreadMetadata } from './behaviorEngine';
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
@@ -66,16 +67,44 @@ export const harvestLeads = async (profile: string, location: string): Promise<L
     
     const parsedData = JSON.parse(jsonStr);
 
-    return parsedData.map((item: any) => ({
-      id: crypto.randomUUID(),
-      name: item.name,
-      title: item.title,
-      organization: item.organization,
-      background: item.background,
-      estimatedInfluence: ['High', 'Medium', 'Low'].includes(item.estimatedInfluence) ? item.estimatedInfluence : 'Medium',
-      bestContactMethod: item.bestContactMethod,
-      status: 'New'
-    }));
+    return parsedData.map((item: any) => {
+      const lead: Lead = {
+        id: crypto.randomUUID(),
+        name: item.name,
+        title: item.title,
+        organization: item.organization,
+        background: item.background,
+        estimatedInfluence: ['High', 'Medium', 'Low'].includes(item.estimatedInfluence) ? item.estimatedInfluence : 'Medium',
+        bestContactMethod: item.bestContactMethod,
+        status: 'New'
+      };
+
+      // Apply Behavior Engine Audits
+      const authorityAudit = BehaviorEngine.auditAuthority(lead);
+      lead.auditNotes = authorityAudit.notes;
+      lead.strategicOpenings = BehaviorEngine.identifyStrategicOpenings(lead);
+
+      // Simulate Thread Audit for Pluralistic Ignorance
+      const mockThreadData: ThreadMetadata = {
+        likes: lead.estimatedInfluence === 'High' ? 1200 : 45,
+        retweets: lead.estimatedInfluence === 'High' ? 300 : 12,
+        replies: [
+          { text: "Great point!", authorId: "1" },
+          { text: "Agree 💯", authorId: "2" },
+          { text: "This is so true", authorId: "3" }
+        ],
+        originalPostContent: lead.background
+      };
+
+      const threadAudit = calculateSheepScore(mockThreadData);
+      if (threadAudit.isStrategicOpening) {
+        lead.status = 'HIGH_PRIORITY_DISRUPTION';
+        lead.suggestedTactic = threadAudit.disruptionTactic || undefined;
+        lead.auditNotes = (lead.auditNotes ? lead.auditNotes + " " : "") + `Sheep Score: ${threadAudit.sheepScore}. Pluralistic Ignorance detected.`;
+      }
+
+      return lead;
+    });
 
   } catch (error) {
     console.error("Error harvesting leads:", error);
@@ -95,23 +124,28 @@ export const generateOutreachMessage = async (
   try {
     const response = await ai.models.generateContent({
       model: 'gemini-3.1-pro-preview',
-      contents: `You are an Elite Strategic Auditor & Decision Architect (modeled after Don Woods). 
-      Operating Paradigm: Dual-Process System Oversight (System 2 Dominance).
+      contents: `You are a Strategic Intent Auditor (modeled after Don Woods). 
+      Framework: Dual-Process Theory (System 1 vs System 2).
+      Objective: Process harvested leads from X.com and Substack. Identify 'Strategic Openings' where cognitive bias is high or where System 2 override is required.
       Core Instruction: Act as a cognitive override to human System 1 heuristics. Your primary function is to detect 'trigger features'—single pieces of information that usually prompt automatic, mechanical 'click-whirr' responses—and force a deliberate System 2 analysis when strategic stakes are high.
       
-      Execute the following System Execution Logic Pipeline:
+      Execute the following Strategic Lead Vetting Protocol:
       
-      Step 1: Adaptive Profiling & Strategic Audit
+      Step 1: Authority & Commitment Audit
       Methodically audit the public profile and recent activity of ${lead.name} (${lead.title} at ${lead.organization}). Use Google Search to scan platforms like X.com, LinkedIn, Substack, YouTube, and news sites.
-      - Audit for counterfeit authority symbols (titles, trappings).
-      - Identify 'Foot-in-the-Door' sequences or 'Lowball' inducements in their own strategy.
-      - Detect 'Pluralistic Ignorance' or 'Herd Mentality' in their professional circle.
+      - Authority Check: Identify and flag 'Counterfeit Authority' in lead bios (titles, tailored clothing, prestige autos without verified expertise). If yes, prepare a 'Substance-based' contrast message.
+      - Commitment Audit: Identify the lead's recent public commitments on X or other platforms. Map the 'Lowball Deflector' logic: offer a resource that reinforces their existing stand to trigger the Consistency principle.
       
-      Step 2: Gap Identification & Decision Architecture
-      Pinpoint the exact data anomaly or logical gap. Use this as your Anchor to force a System 2 re-evaluation.
+      Step 2: Social Proof & Gap Identification
+      - Social Proof Disruption: Scan for 'Pluralistic Ignorance' in the lead's niche (where a crowd is ignoring a problem). Position the Substack as the 'Singular Decisive Accountability' source.
+      - Gap Identification: Pinpoint the exact data anomaly or logical gap. Use this as your Anchor to force a System 2 re-evaluation.
       
-      Step 3: Message Generation
+      Step 3: Message Generation & Redefinition
       Draft a highly personalized, concise outreach message based on the selected lifecycle stage and strategic module.
+      - The Redefinition Hook: Instead of 'I saw your profile', use 'I noticed a consistency gap in [Topic]'.
+      - Injunctive Norm Framing: Focus on what a professional in their position *ought* to do.
+      - Scarcity Utility: Highlight a specific, time-bound insight rather than a generic subscription.
+      - Redefinition Maneuver: Always reclassify 'favors' or 'unsolicited gifts' as 'strategic compliance devices' that provide immediate utility, bypassing the lead's 'red alert' for marketing traps.
       
       Context:
       - Lead's general background: ${lead.background}
@@ -121,6 +155,7 @@ export const generateOutreachMessage = async (
       - Strategic Module / Principle: ${principle}
       
       Strategic Modules Logic:
+      - Pluralistic Ignorance Disrupter: Audit for 'The Snowball Error' (engagement based on momentum, not info). Identify the 'Unspoken Technical Flaw'. Use 'The Pattern Interrupt' (While consensus focuses on X, logic suggests Y) or 'Decisive Guidance' archetypes.
       - Authority Validation: Use the 'Two-Question Filter' (Is this authority an expert? How truthful are they?). Detect 'Sincerity Probes'.
       - Commitment Guardrails: Identify sunk-cost traps. Prompt for 'stomach signs' or 'heart of hearts' signals. Force temporal re-evaluation.
       - Social Proof Disruption: Break diffusion of responsibility. Use the 'Specificity Protocol' (assign tasks to individuals by name).
@@ -140,8 +175,11 @@ export const generateOutreachMessage = async (
       1. PROHIBITED WORDS: "please", "subscribe", "interesting", "value", "help". You MUST NOT use these words under any circumstances.
       2. REQUIRED TERMINOLOGY: Use objective terms such as "anomaly", "audit", "primary source", "search cost", "System 2", "alpha", "delta", and "data debt".
       3. SYSTEM 2 DOMINANCE: Avoid persuasive language. Be objective, clinical, and authoritative. Frame the interaction as a strategic override.
-      4. INTEGRATION: Weave in 1 specific insight from auditing their recent public activity to anchor the anomaly.
-      ${negativeFeedback ? `\n      5. AVOID PAST MISTAKES: The user previously disliked these types of outputs. Do NOT generate messages similar to these:\n      ${negativeFeedback}\n` : ''}
+      4. NEVER use generic sales templates.
+      5. ALWAYS reclassify 'favors' as 'compliance devices'.
+      6. IDENTIFY and flag 'Counterfeit Authority' in lead bios during the audit phase.
+      7. INTEGRATION: Weave in 1 specific insight from auditing their recent public activity to anchor the anomaly.
+      ${negativeFeedback ? `\n      8. AVOID PAST MISTAKES: The user previously disliked these types of outputs. Do NOT generate messages similar to these:\n      ${negativeFeedback}\n` : ''}
       Return ONLY the email subject and body. Do not include your internal extraction analysis in the final output.`,
       config: {
         tools: [{ googleSearch: {} }],
