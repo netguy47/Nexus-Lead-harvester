@@ -5,6 +5,12 @@ import { harvestLeads, generateOutreachMessage } from './services/geminiService'
 import { Lead, OutreachResult } from './types';
 
 const PRINCIPLES = [
+  "Authority Validation (Symbol vs Substance)",
+  "Commitment Guardrails (Sunk-Cost & Lowball Evasion)",
+  "Social Proof Disruption (Singular Accountability)",
+  "Scarcity Management (Utility vs Possession)",
+  "Reciprocation Auditing (Redefinition Protocol)",
+  "Normative Focus (Injunctive Salience)",
   "Framing Bias (Choice architecture, context over content)",
   "Anchoring Bias (Deliver high-value info upfront)",
   "Loss Aversion & Endowment Effect (Frame lack of sub as critical deficit)",
@@ -49,7 +55,7 @@ export default function App() {
   const [senderName, setSenderName] = useState('Don Woods');
   const [substackInfo, setSubstackInfo] = useState('D.E.I Double Edge Insight (donwoods.substack.com)');
   const [lifecycleStage, setLifecycleStage] = useState(LIFECYCLES[0]);
-  const [knowledgeBase, setKnowledgeBase] = useState('Double Edge Insight examines the forces shaping public perception. Every headline carries incentives. Focus on how media, narratives, and behavioral economics shape public opinion. The goal is to get high-profile individuals to subscribe by showing them how this insight directly benefits their ability to navigate public perception and leadership.');
+  const [knowledgeBase, setKnowledgeBase] = useState('Elite Strategic Auditor & Decision Architect Paradigm: Act as a cognitive override to human System 1 heuristics. Detect "trigger features" and force deliberate System 2 analysis. Focus on Authority Validation (Symbol vs Substance), Commitment Guardrails (Sunk-Cost Evasion), Social Proof Disruption (Singular Accountability), Scarcity Management (Utility vs Possession), Reciprocation Auditing (Redefinition Protocol), and Normative Focus (Injunctive Salience).');
   const [principle, setPrinciple] = useState(PRINCIPLES[0]);
   const [generatedResult, setGeneratedResult] = useState<OutreachResult | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -58,6 +64,10 @@ export default function App() {
     const saved = localStorage.getItem('nexus_feedback');
     return saved ? JSON.parse(saved) : [];
   });
+
+  const [editingLeadForSave, setEditingLeadForSave] = useState<Lead | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editTitle, setEditTitle] = useState('');
 
   useEffect(() => {
     localStorage.setItem('nexus_feedback', JSON.stringify(feedbackHistory));
@@ -120,8 +130,28 @@ export default function App() {
   };
 
   const handleSaveLead = (lead: Lead) => {
+    if (!lead.name || !lead.title || lead.name.trim() === '' || lead.title.trim() === '' || lead.name.toLowerCase() === 'unknown' || lead.title.toLowerCase() === 'unknown') {
+      setEditingLeadForSave(lead);
+      setEditName(lead.name === 'Unknown' ? '' : lead.name || '');
+      setEditTitle(lead.title === 'Unknown' ? '' : lead.title || '');
+      return;
+    }
     if (!savedLeads.find(l => l.id === lead.id)) {
       setSavedLeads(prev => [...prev, lead]);
+    }
+  };
+
+  const confirmSaveLead = () => {
+    if (editingLeadForSave && editName.trim() && editTitle.trim()) {
+      const updatedLead = { ...editingLeadForSave, name: editName.trim(), title: editTitle.trim() };
+      
+      // Update the lead in the harvested leads list so it reflects the new name/title
+      setLeads(prev => prev.map(l => l.id === updatedLead.id ? updatedLead : l));
+      
+      if (!savedLeads.find(l => l.id === updatedLead.id)) {
+        setSavedLeads(prev => [...prev, updatedLead]);
+      }
+      setEditingLeadForSave(null);
     }
   };
 
@@ -549,6 +579,52 @@ export default function App() {
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Edit Lead Modal */}
+      {editingLeadForSave && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col overflow-hidden">
+            <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+              <h2 className="text-lg font-bold text-slate-900">Missing Information</h2>
+              <button 
+                onClick={() => setEditingLeadForSave(null)}
+                className="p-2 hover:bg-slate-200 rounded-full transition-colors"
+              >
+                <X className="w-5 h-5 text-slate-500" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <p className="text-sm text-slate-600">Please provide the missing name or title before saving this lead to your database.</p>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Name</label>
+                <input
+                  type="text"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  placeholder="Lead's Name"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Title</label>
+                <input
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  placeholder="Lead's Title"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm"
+                />
+              </div>
+              <button
+                onClick={confirmSaveLead}
+                disabled={!editName.trim() || !editTitle.trim()}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-xl transition-colors disabled:opacity-50 mt-2"
+              >
+                Save Lead
+              </button>
             </div>
           </div>
         </div>
